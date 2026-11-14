@@ -1381,9 +1381,11 @@ function cgApply(s,g){const c=s.cg[g],xs=cgXs(s,g);
  else if(c.ct==='emom')xs.forEach((x,j)=>x.s.forEach((y,t)=>{y.ok=(t*c.m+j)<c.k}));
  else{const fin=c.st==='stop'||c.st==='done';xs.forEach(x=>{const b=x.s[0]||{t:'T',r:'',c:'',ok:false};while(x.s.length<c.c0+1)x.s.push({t:'T',r:b.r,c:b.c,ok:false});if(fin)x.s.length=Math.max(c.c0,1);x.s.forEach((y,t)=>{y.ok=t<c.c0})})}}
 /* Sons : tic doux à 2 s et 1 s de la fin, puis tic plus long à 0 */
-function tone(f,d,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch{}}
-function bipTic(){tone(784,.12,.14);try{navigator.vibrate?.(30)}catch{}}
-function bipLong(){tone(1175,.55,.18);try{navigator.vibrate?.(180)}catch{}}
+/* Contexte audio : mixé avec la musique (iOS : audioSession « ambient »), relancé s'il a été interrompu */
+function acGet(){try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient'}catch{}try{if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch{}return AC}
+['pointerdown','touchend','visibilitychange'].forEach(ev=>document.addEventListener(ev,()=>{if(AC&&AC.state!=='running'&&!document.hidden)acGet()},{passive:true}));
+function tone(f,d,v){try{const a=acGet();if(!a)return;const play=()=>{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)};a.state==='running'?play():a.resume().then(play,()=>{})}catch{}} function bipTic(){tone(880,.14,.4);try{navigator.vibrate?.(30)}catch{}}
+function bipLong(){tone(1175,.6,.5);try{navigator.vibrate?.(180)}catch{}}
 const BL={};
 function cnt(k,rem,on){const sec=Math.ceil(rem/1000);if(BL[k]===sec)return;BL[k]=sec;if(on&&(sec===2||sec===1))bipTic()}
 function cgBeep(){bipLong()}
@@ -2408,7 +2410,7 @@ async function sync(){if(!S.cfg.repo||!S.cfg.token)return;msg='Synchronisation�
  
 /* Chrono de repos */
 function rdNext(s,e,j){if(e.s.some((y,q)=>q>j&&!y.ok))return e.n||'';const i=s.ex.indexOf(e);for(let q=i+1;q<s.ex.length;q++){const z=s.ex[q];if(z.s&&z.s.some(y=>!y.ok))return z.n||''}return''}
-function rest(sec,snd=true,nx=''){clearInterval(T);AC=AC||new(window.AudioContext||window.webkitAudioContext)();TEND=Date.now()+sec*1000;TTOT=sec;TNX=nx;delete BL.rest;const el=$('#timer');
+function rest(sec,snd=true,nx=''){clearInterval(T);acGet();TEND=Date.now()+sec*1000;TTOT=sec;TNX=nx;delete BL.rest;const el=$('#timer');
  const tick=()=>{const l=Math.ceil((TEND-Date.now())/1000);cnt('rest',TEND-Date.now(),snd);if(l<=0){clearInterval(T);el.hidden=true;if(snd)bipLong();return}
  el.hidden=false;const fr=Math.max(0,Math.min(1,(TEND-Date.now())/1000/(TTOT||1)));el.innerHTML=`<div class=trw><svg viewBox="0 0 80 80"><circle class=trb cx=40 cy=40 r=34 fill=none stroke-width=7 /><circle class=trf cx=40 cy=40 r=34 fill=none stroke-width=7 stroke-dasharray=213.6 stroke-dashoffset=${(213.6*(1-fr)).toFixed(1)} transform="rotate(-90 40 40)" /></svg><b class=trp>${Math.round(fr*100)}%</b></div><div class=tmid><div class=tl><i class=tdot></i>REPOS · ${TTOT<60?TTOT+'S':clk(TTOT)} · AUTO</div><div class=tt>${l<60?l+'s':clk(l)}</div>${TNX?`<div class=tnx>Suivant · ${esc(TNX)}</div>`:''}</div><div class=tbt><button class=p data-a=p30>+30s</button><button data-a=st>Passer</button></div>`};tick();T=setInterval(tick,250)}
  
@@ -2660,7 +2662,7 @@ A('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||(b.classList.contain
  case'cxrm':{const g=d.g,ix=+d.x;if(cgXs(s,g).length<2)return;FORM={k:'cf',t:'Retirer cet exercice ?',m:'Les séries seront perdues.',lab:'Retirer',row:1,bk:{k:'cxl',g},fn:()=>{const c=s.cg[g];s.ex.splice(ix,1);c.m=cgXs(s,g).length;if(c.ct==='emom')c.k=Math.min(c.k,c.tours*c.m);if(c.ct==='round')c.pi=Math.min(c.pi||0,c.tours*c.m);if(c.ct==='hiit'){c.pi=Math.min(c.pi||0,hiPh(c).length);if(c.st==='idle')hiNorm(c)}cgApply(s,g);FORM={k:'cxl',g};touch(s);render()}};break}
  case'crf':{const g=d.g,c=s.cg[g];if(c.st!=='run')return;const N=c.tours*c.m,now=Date.now(),p0=c.pi||0;c.pi=p0+1;while(c.pi<N&&c.sk&&c.sk[Math.floor(c.pi/c.m)+'-'+c.pi%c.m])c.pi++;
   if(c.pi>=N){c.pi=N;c.el=now-(c.t0||now);c.st='done'}cgApply(s,g);touch(s);if(c.st!=='done'&&c.rest>0&&Math.floor(c.pi/c.m)>Math.floor(p0/c.m))rest(c.rest,!!OPT(s).csnd,(cgXs(s,g)[c.pi%c.m]||{}).n||'');break}
- case'cxs':{AC=AC||new(window.AudioContext||window.webkitAudioContext)();try{AC.resume()}catch{}cgStart(s,d.g);touch(s);break}
+ case'cxs':{acGet();cgStart(s,d.g);touch(s);break}
  case'cxskip':{cgRun(s.cg[d.g],Date.now());touch(s);break}
  case'cxp':{const c=s.cg[d.g],n=Date.now();if(c.ct==='round'){if(c.st==='run'){c.st='pause';c.el=n-(c.t0||n)}else if(c.st==='pause'){c.st='run';c.t0=n-(c.el||0);c.lt=n}}else if(c.st==='run'){c.st='pause';c.rem=Math.max(0,c.endAt-n)}else if(c.st==='pause'){c.st='run';c.endAt=n+c.rem;c.lt=n}touch(s);break}
  case'cxtt':{const c=s.cg[d.g];if(c.st!=='run')return;c.c0++;cgApply(s,d.g);touch(s);break}
