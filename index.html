@@ -1380,16 +1380,29 @@ function cgApply(s,g){const c=s.cg[g],xs=cgXs(s,g);
  else if(c.ct==='round')xs.forEach((x,j)=>x.s.forEach((y,t)=>{y.ok=(t*c.m+j)<(c.pi||0)&&!(c.sk&&c.sk[t+'-'+j])}));
  else if(c.ct==='emom')xs.forEach((x,j)=>x.s.forEach((y,t)=>{y.ok=(t*c.m+j)<c.k}));
  else{const fin=c.st==='stop'||c.st==='done';xs.forEach(x=>{const b=x.s[0]||{t:'T',r:'',c:'',ok:false};while(x.s.length<c.c0+1)x.s.push({t:'T',r:b.r,c:b.c,ok:false});if(fin)x.s.length=Math.max(c.c0,1);x.s.forEach((y,t)=>{y.ok=t<c.c0})})}}
-/* Sons : tic doux à 2 s et 1 s de la fin, puis tic plus long à 0 */
+/* Sons : tic à 5, 4, 3, 2 et 1 s de la fin, puis tic plus long à 0 */
 /* Contexte audio : créé une fois, relancé s'il a été suspendu ou interrompu (sans bloquer le bip) */
 function acGet(){try{if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch{}return AC}
 ['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(AC&&AC.state!=='running')try{AC.resume().catch(()=>{})}catch{}},{passive:true}));
-function tone(f,d,v){try{const a=acGet();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}catch{}} function bipTic(){tone(880,.14,.4);try{navigator.vibrate?.(30)}catch{}}
-function bipLong(){tone(1175,.6,.5);try{navigator.vibrate?.(180)}catch{}}
+function tone(f,d,v){try{const a=acGet();if(!a)return;const t=a.currentTime,g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(0.0001,t+d);g.connect(a.destination);[['sine',1],['square',.22]].forEach(([ty,k])=>{const o=a.createOscillator(),h=a.createGain();o.type=ty;o.frequency.value=f;h.gain.value=k;o.connect(h);h.connect(g);o.start(t);o.stop(t+d+.05)})}catch{}} function bipTic(){tone(1050,.13,.45);try{navigator.vibrate?.(30)}catch{}}
+function bipLong(){tone(1400,.6,.55);try{navigator.vibrate?.(180)}catch{}}
 const BL={};
-function cnt(k,rem,on){const sec=Math.ceil(rem/1000);if(BL[k]===sec)return;BL[k]=sec;if(on&&(sec===2||sec===1))bipTic()}
+function cnt(k,rem,on){const sec=Math.ceil(rem/1000);if(BL[k]===sec)return;BL[k]=sec;if(on&&sec>=1&&sec<=5)bipTic()}
 function cgBeep(){bipLong()}
 function cgRun(c,t){if(c.ct==='round'){c.st='run';c.t0=t;c.el=0;c.lt=Date.now();return}if(c.ct==='hiit'){hiGo(c,t);return}c.st='run';c.endAt=t+(c.ct==='emom'?c.iv:c.cap)*1000;c.lt=Date.now()}
+/* Applique de nouveaux réglages à un circuit en cours de séance, sans perdre ce qui est déjà fait */
+function cgLiveSet(s,g,f){const c=s.cg[g];if(!c)return;const xs=cgXs(s,g),n=Date.now(),act=c.st==='run'||c.st==='pause';
+ let ph0=null;if(c.ct==='hiit'&&c.st!=='idle'&&c.st!=='done'){const ph=hiPh(c);ph0=ph[Math.min(c.pi||0,ph.length-1)]}
+ if(c.ct==='amrap'){const dl=((f.cap||720)-(c.cap||720))*1000;if(c.st==='run')c.endAt+=dl;else if(c.st==='pause')c.rem=Math.max(0,(c.rem||0)+dl);c.cap=f.cap||720}
+ else{let mn=1;if(c.ct==='round')mn=(c.st==='done'?c.tours-1:Math.floor((c.pi||0)/c.m))+1;else if(c.ct==='hiit')mn=c.st==='done'?c.tours:(ph0?ph0.t+1:1);else if(c.ct==='emom')mn=Math.max(1,Math.ceil((c.k||0)/c.m));
+  const T=Math.max(mn,f.tours||1);if(T>c.tours&&c.st==='done'&&(c.ct==='round'||c.ct==='hiit'))c.st='idle';
+  xs.forEach(x=>{while(x.s.length<T){const b=x.s[x.s.length-1]||{r:'',c:''};x.s.push({t:'T',r:b.r,c:b.c,ok:false})}while(x.s.length>T)x.s.pop()});c.tours=T;
+  if(c.ct==='emom')c.iv=f.iv||60;
+  if(c.ct==='hiit'){c.w=f.w||40;c.er=f.er??20}
+  c.rest=f.rest||0}
+ c.cd=f.cd??c.cd;
+ if(c.ct==='hiit'){if(ph0){const ph=hiPh(c);let i=ph.findIndex(p=>p.k===ph0.k&&p.t===ph0.t&&p.j===ph0.j);if(i<0){const nt=ph0.nt??ph0.t,nj=ph0.nj??ph0.j;i=ph.findIndex(p=>p.k==='w'&&(p.t>nt||(p.t===nt&&p.j>=nj)))}if(i<0)i=ph.length;const ch=i!==(c.pi||0)||ph[i]&&ph[i].k!==ph0.k;c.pi=i;if(i>=ph.length)c.st='done';else if(ch&&act){c.endAt=n+hiD(c,ph[i])*1000;if(c.st==='pause')c.rem=hiD(c,ph[i])*1000}}else if(c.st==='idle')hiNorm(c)}
+ cgApply(s,g)}
 function cgStart(s,g){const c=s.cg[g],n=Date.now();if(c.ct==='round'){if(c.st==='done')return;c.lt=n;if(c.cd>0){c.st='cd';c.cdEnd=n+c.cd*1000}else cgRun(c,n);return}if(c.ct==='hiit'){hiNorm(c);if(c.st==='done')return;c.lt=n;if(c.cd>0){c.st='cd';c.cdEnd=n+c.cd*1000}else hiGo(c,n);cgApply(s,g);return}c.k=0;c.c0=0;cgXs(s,g).forEach(x=>{if(c.ct==='amrap')x.s.length=1;x.s.forEach(y=>{if(y.pl){y.r=y.pl.r;y.c=y.pl.c;delete y.pl}y.ok=false})});c.lt=n;if(c.cd>0){c.st='cd';c.cdEnd=n+c.cd*1000}else cgRun(c,n)}
 function cgFinish(s,g,stop){const c=s.cg[g];if(c.ct==='round'){const n=Date.now();c.el=c.st==='run'?n-(c.t0||n):(c.el||0)}c.st=stop&&c.ct!=='amrap'?'stop':'done';cgApply(s,g)}
 function cgReset(s,g){const c=s.cg[g];c.st='idle';c.k=0;c.c0=0;if(c.ct==='hiit'||c.ct==='round'){c.pi=0;c.sk={};c.t0=0;c.el=0}cgXs(s,g).forEach(x=>{if(c.ct==='amrap')x.s.length=1;x.s.forEach(y=>{if(y.pl){y.r=y.pl.r;y.c=y.pl.c;delete y.pl}y.ok=false})})}
@@ -2288,7 +2301,7 @@ const CK=['cty','ccf','cpk','cmn','cpy','pym'];
 function formC(f){const pur=`style="--acc:${CCOL}"`;
  if(f.k==='cty'){const sel=f.sel||'round',ok=sel==='round'||sel==='hiit'||sel==='emom'||sel==='amrap'||sel==='pyr';
   return`<div class=sov data-a=fno ${pur}><div class="sheet sh2 cflex hcf"><div class=grab></div><h2 class=ch2>Quel type de circuit ?</h2>${Object.keys(CTY).map(k=>`<button class="ctc${sel===k?' on':''}" data-a=ctsel data-t=${k}><span><b>${CTY[k][0]}</b><small>${CTY[k][1]}</small></span>${sel===k?SI('check',24):''}</button>${sel===k?`<div class=mdesc style="--c:var(--acc)"><i></i><p>${CTY[k][2]}</p></div>`:''}`).join('')}<div class=cbar><button class=obtn data-a=fno>Annuler</button>${ok?'<button class=gbtn data-a=ctgo>Continuer →</button>':'<button class="gbtn off" disabled>Bientôt disponible</button>'}</div></div></div>`}
- if(f.k==='ccf'){const hi=f.ct==='hiit',ed=f.edit!==undefined;
+ if(f.k==='ccf'){const hi=f.ct==='hiit',ed=f.edit!==undefined||f.live!==undefined;
   const cd=`<div class=cl2>DÉCOMPTE AVANT DÉPART</div><div class="cchips c5">${[0,5,10,15,30].map(v=>`<button class="${f.cd===v?'on':''}" data-a=ccd data-v=${v}>${v} s</button>`).join('')}</div>`;
   const bar=`<div class=cbar><button class=obtn data-a=ccback>${ed?'Annuler':'← Type'}</button><button class=gbtn data-a=ccgo>Continuer →</button></div>`;
   if(f.ct==='amrap')return`<div class=sov data-a=fno ${pur}><div class="sheet sh2 cflex hcf"><div class=grab></div><h2 class=ch2>${CTY.amrap[1]}</h2><div class=cl2>TEMPS PLAFOND</div><div class=cchips>${[5,10,15,20].map(v=>`<button class="${f.cap===v*60?'on':''}" data-a=camc data-v=${v*60}>${v} min</button>`).join('')}</div><div class=cl2>AJUSTER LE TEMPS</div>${cstep('cam',Math.round((f.cap||720)/60)+' min')}${cd}${bar}</div></div>`;
@@ -2316,7 +2329,7 @@ function underF(g){const sv=FORM;FORM=g;const h=formHtml();FORM=sv;return h}
 function formCx(f){const c=cur().cg&&cur().cg[f.g];if(!c)return'';const s=cur(),am=c.ct==='amrap',xs=cgXs(s,f.g),pur='style="--acc:#a855f7"';
  if(f.k==='cxm'){const canAdd=am?(c.st!=='idle'&&c.st!=='cd'):true,canRm=am?c.c0>0:c.ct==='round'?(c.tours>1&&c.tours-1>(c.st==='done'?c.tours-1:Math.floor((c.pi||0)/c.m))):c.ct==='hiit'?(c.tours>1&&c.tours-1>(c.st==='done'?c.tours-1:hiPh(c)[Math.min(c.pi||0,hiPh(c).length-1)].t)):(c.tours>1&&(c.tours-1)*c.m>=c.k);
   const it=(a,i,t,sub,o='',ok=true)=>MI(a,i,t,sub,` data-g=${f.g}${ok?'':' disabled'}`,(o+(ok?'':' off')).trim());
-  return`<div class=sov data-a=fno ${pur}><div class="sheet sh2"><div class=grab></div><h2>Circuit</h2>${it('cxed','pen','Modifier le circuit','Ajuster les cibles des exercices.')}${it('cxad','plus','Ajouter un exercice','Choisir un exercice à intégrer au circuit.')}${it('cxta','repeat','Ajouter un tour','Répéter le circuit une fois de plus.','',canAdd)}${it('cxtd','minus','Retirer un tour','Retirer un tour du circuit.','',canRm)}${it('cxdc','layers','Décomposer en exercices','Séparer le circuit en exercices indépendants.')}${it('cxdl','trash','Supprimer le circuit','Les séries seront perdues.','red')}</div></div>`}
+  return`<div class=sov data-a=fno ${pur}><div class="sheet sh2"><div class=grab></div><h2>Circuit</h2>${it('cxed','pen','Modifier le circuit','Changer les réglages et les exercices.')}${it('cxad','plus','Ajouter un exercice','Choisir un exercice à intégrer au circuit.')}${it('cxta','repeat','Ajouter un tour','Répéter le circuit une fois de plus.','',canAdd)}${it('cxtd','minus','Retirer un tour','Retirer un tour du circuit.','',canRm)}${it('cxdc','layers','Décomposer en exercices','Séparer le circuit en exercices indépendants.')}${it('cxdl','trash','Supprimer le circuit','Les séries seront perdues.','red')}</div></div>`}
  const rows=xs.map(x=>{const ix=s.ex.indexOf(x),y=x.s[0]||{},bw=isBW(x.n)&&!y.c;
   return`<div class=cxlr data-id=${x.id}><button class=cxdh aria-label="Changer l’ordre">${GRIP}</button><div class=grow><b>${esc(x.n)}</b><div class=cxin>${c.ct==='hiit'?`<input inputmode=numeric data-cxe=${ix} data-cxf=wt value="${x.wt>0?x.wt:c.w}" placeholder="${c.w}"><span>s</span>`:''}${bw?'':`<input inputmode=decimal data-cxe=${ix} data-cxf=c value="${esc(y.c)}" placeholder="—"><span>${OPT(s).u}</span>`}${c.ct==='hiit'?'':`<input inputmode=numeric data-cxe=${ix} data-cxf=r value="${esc(y.r)}" placeholder="—"><span>reps</span>`}</div></div><button class=cxrm data-a=cxrm data-x=${ix} data-g=${f.g} ${xs.length<2?'disabled':''} aria-label="Retirer">${SI('trash',20)}</button></div>`}).join('');
  return`<div class=sov data-a=fno ${pur}><div class="sheet sh2"><div class=grab></div><h2>Modifier le circuit</h2><p class=sub2>Ajuster les cibles des exercices.</p><div id=cxlist>${rows}</div><button class="dash big2" data-a=cxad2 data-g=${f.g}>+ Ajouter un exercice</button><button class="gbtn big2" data-a=fno>Enregistrer</button></div></div>`}
@@ -2652,7 +2665,7 @@ A('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||(b.classList.contain
  case'cxhp':{const c=s.cg[d.g],ph=hiPh(c);let i=(c.pi||0)-1;while(i>0&&hiD(c,ph[i])===0)i--;hiSet(s,d.g,Math.max(0,i),Date.now());touch(s);break}
  case'cxhn':{const c=s.cg[d.g],n=Date.now();if(c.st==='pause'){c.st='run'}hiNext(s,d.g,n);touch(s);break}
  case'cxmn':FORM={k:'cxm',g:d.g};break;
- case'cxed':FORM={k:'cxl',g:d.g};break;
+ case'cxed':{const c=s.cg&&s.cg[d.g];if(!c)break;if(c.ct!=='emom'&&c.ct!=='amrap'&&c.ct!=='hiit'&&c.ct!=='round'){FORM={k:'cxl',g:d.g};break}FORM={k:'ccf',live:d.g,ct:c.ct,w:c.w||40,er:c.er??20,iv:c.iv||60,cap:c.cap||720,tours:c.tours||1,rest:c.rest||0,cd:c.cd??5,pick:cgXs(s,d.g).map(x=>({n:x.n}))};break}
  case'cxad':FORM={k:'xl',m:'add',v:'',pick:[],cxg:d.g,back:{k:'cxm',g:d.g}};break;
  case'cxad2':FORM={k:'xl',m:'add',v:'',pick:[],cxg:d.g,after:1,back:{k:'cxl',g:d.g}};break;
  case'cxta':{const g=d.g,c=s.cg[g];if(c.ct==='emom'||c.ct==='hiit'||c.ct==='round'){c.tours++;if(c.ct==='round'&&c.st==='done')c.st='idle';cgXs(s,g).forEach(x=>{const b=x.s[x.s.length-1]||{r:'12',c:''};x.s.push({t:'T',r:b.r,c:b.c,ok:false})});if(c.ct==='hiit'&&c.st==='done'){c.st='idle';hiNorm(c)}}else c.c0=Math.min(99,c.c0+1);cgApply(s,g);FORM=null;touch(s);break}
@@ -2754,8 +2767,8 @@ A('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||(b.classList.contain
  case'ctr':FORM.tours=Math.max(1,Math.min(30,FORM.tours+ +d.d));break;
  case'crs':FORM.rest=Math.max(0,Math.min(900,FORM.rest+15*+d.d));break;
  case'ccd':FORM.cd=+d.v;break;
- case'ccback':FORM=FORM.edit!==undefined?null:{k:'cty',sel:FORM.ct||'round'};break;
- case'ccgo':{const f=FORM;FORM={k:'cpk',ct:f.ct,w:f.w,er:f.er,iv:f.iv,cap:f.cap,tours:f.tours,rest:f.rest,cd:f.cd,pick:f.pick,edit:f.edit,v:''};break}
+ case'ccback':FORM=FORM.live!==undefined?{k:'cxm',g:FORM.live}:FORM.edit!==undefined?null:{k:'cty',sel:FORM.ct||'round'};break;
+ case'ccgo':{const f=FORM;if(f.live!==undefined){cgLiveSet(s,f.live,f);FORM={k:'cxl',g:f.live};touch(s);break}FORM={k:'cpk',ct:f.ct,w:f.w,er:f.er,iv:f.iv,cap:f.cap,tours:f.tours,rest:f.rest,cd:f.cd,pick:f.pick,edit:f.edit,v:''};break}
  case'cpt':{const f=FORM,i=f.pick.findIndex(p=>p.n===d.n);if(f.ct==='pyr')f.pick=i<0?[{n:d.n,kg:'',reps:''}]:[];else i<0?f.pick.push({n:d.n,kg:'',reps:'12'}):f.pick.splice(i,1);const l=$('#clist');if(l)l.innerHTML=cRows(f);const c=$('#ccnt');if(c)c.textContent=f.pick.length+' CHOISI'+(f.pick.length>1?'S':'');const ci=$('#cinfo');if(ci)ci.textContent=emInfo(f,f.pick.length);const g=$('#cgo');if(g)g.disabled=f.pick.length<1;return}
  case'cpback':{const f=FORM;if(f.ct==='pyr'){FORM={k:'cpy',ct:'pyr',py:f.py,pick:f.pick,edit:f.edit,live:f.live};break}FORM=f.edit!==undefined?null:{k:'ccf',ct:f.ct,w:f.w,er:f.er,iv:f.iv,cap:f.cap,tours:f.tours,rest:f.rest,cd:f.cd,pick:f.pick,edit:f.edit};break}
  case'cpok':{const f=FORM;if(f.pick.length<1)return;FORM=null;const items=f.pick.map(p=>({id:uid(),n:p.n,kg:p.kg,reps:p.reps}));if(f.ct==='pyr'&&f.live){const e=s.ex[f.edit],py=f.py,old=e.s.slice();e.n=f.pick[0].n;e.s=[];for(let t=0;t<py.tours;t++)py.per.forEach(r=>{const o=old[e.s.length];e.s.push(Object.assign({},o||{},{t:'T',r:String(r),c:o?o.c:'',ok:o?!!o.ok:false}))});e.rep=py.chrono?py.rest:0;e.pyr={t:py.tours,n:py.n,py:JSON.parse(JSON.stringify(py))};touch(s);break}if(f.ct==='pyr'){const py=f.py,o={ct:'pyr',tours:py.tours,per:py.per.slice(),rest:py.chrono?py.rest:0,py:JSON.parse(JSON.stringify(py)),items:items.slice(0,1)};if(f.edit!==undefined)Object.assign(s.ex[f.edit],o);else s.ex.push(newCi(o));touch(s);break}
