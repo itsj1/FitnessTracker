@@ -1381,10 +1381,10 @@ function cgApply(s,g){const c=s.cg[g],xs=cgXs(s,g);
  else if(c.ct==='emom')xs.forEach((x,j)=>x.s.forEach((y,t)=>{y.ok=(t*c.m+j)<c.k}));
  else{const fin=c.st==='stop'||c.st==='done';xs.forEach(x=>{const b=x.s[0]||{t:'T',r:'',c:'',ok:false};while(x.s.length<c.c0+1)x.s.push({t:'T',r:b.r,c:b.c,ok:false});if(fin)x.s.length=Math.max(c.c0,1);x.s.forEach((y,t)=>{y.ok=t<c.c0})})}}
 /* Sons : tic doux à 2 s et 1 s de la fin, puis tic plus long à 0 */
-/* Contexte audio : mixé avec la musique (iOS : audioSession « ambient »), relancé s'il a été interrompu */
-function acGet(){try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient'}catch{}try{if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch{}return AC}
-['pointerdown','touchend','visibilitychange'].forEach(ev=>document.addEventListener(ev,()=>{if(AC&&AC.state!=='running'&&!document.hidden)acGet()},{passive:true}));
-function tone(f,d,v){try{const a=acGet();if(!a)return;const play=()=>{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)};a.state==='running'?play():a.resume().then(play,()=>{})}catch{}} function bipTic(){tone(880,.14,.4);try{navigator.vibrate?.(30)}catch{}}
+/* Contexte audio : créé une fois, relancé s'il a été suspendu ou interrompu (sans bloquer le bip) */
+function acGet(){try{if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch{}return AC}
+['pointerdown','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(AC&&AC.state!=='running')try{AC.resume().catch(()=>{})}catch{}},{passive:true}));
+function tone(f,d,v){try{const a=acGet();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}catch{}} function bipTic(){tone(880,.14,.4);try{navigator.vibrate?.(30)}catch{}}
 function bipLong(){tone(1175,.6,.5);try{navigator.vibrate?.(180)}catch{}}
 const BL={};
 function cnt(k,rem,on){const sec=Math.ceil(rem/1000);if(BL[k]===sec)return;BL[k]=sec;if(on&&(sec===2||sec===1))bipTic()}
