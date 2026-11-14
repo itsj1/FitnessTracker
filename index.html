@@ -2232,7 +2232,7 @@ function editView(s){if(s.tpl)return tplView(s);const tp=false;
 const STY={T:['Normale','Série de travail classique.'],E:['Échauffement','Charge légère : seul le poids est renseigné.'],D:['Drop set','Baisse de charge sans repos.'],C:['Cluster','Mini-blocs séparés par un repos court.'],A:['AMRAP','Maximum de répétitions : « MAX ».'],F:['Échec','Jusqu’à l’échec.']};
 const STC={T:'var(--mut)',E:'#f59e0b',D:'#ef4444',C:'#a855f7',A:'#22c55e',F:'#e63946'};
 const STD={T:'Série de travail classique, comptée dans le volume.',E:'Charge légère pour préparer le mouvement, exclue du volume et des PR.',D:'À l’échec, réduis la charge et enchaîne sans repos pour prolonger la série.',C:'Fractionne tes reps avec de courtes pauses de 10 à 30 secondes pour garder une charge lourde.',A:'As many reps as possible : réalise un maximum de répétitions propres, jusqu’à l’échec.',F:'Poursuis jusqu’à l’échec musculaire, quand tu ne peux plus réaliser une répétition propre.'};
-const OPT=s=>Object.assign({u:'kg',rep:90,wu:false,wn:3,tp:true,snd:false,csnd:true,art:false,pv:'exo'},s&&s.opt||{});
+const OPT=s=>Object.assign({u:'kg',rep:90,wu:false,wn:3,tp:true,snd:false,csnd:true,art:false,pv:s&&s.from?'seance':'exo'},s&&s.opt||{});
 function applyOpt(x,s){if(!s||!(s.tpl||s.free||s.from))return;const o=OPT(s);x.rep=o.rep;x.repTxt=o.rep?clk(o.rep):'';
  x.s=x.s.filter(y=>y.t!=='E');if(!x.s.length)x.s=[{t:'T',r:'',c:'',ok:false}];
  for(let i=0;i<(o.wu?o.wn:0);i++)x.s.unshift({t:'E',r:'',c:'',ok:false})}
