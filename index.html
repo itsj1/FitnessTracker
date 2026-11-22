@@ -1261,10 +1261,14 @@ const ACC=['Barre droite','Barre EZ','Haltères','Poignée simple','Poignée tri
 let S=JSON.parse(localStorage.getItem(K)||'null')||{seances:[],acc:[],cfg:{repo:'',token:'',path:'muscu-data.json'},sha:''};
 function applyTheme(){const t=(S.cfg||{}).theme||'auto',r=document.documentElement,m=document.querySelector('meta[name=theme-color]');if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);if(m)m.setAttribute('content',t==='light'?'#f5f5f2':t==='dark'?'#14201f':'#1b2a2f')}
 S.dos??=[];
+/* Données hors séances (mesures, objectifs, exos perso…) : synchro en bloc, la plus récente gagne (xU = date de dernière modif) */
+const XK=['meas','goals','cust','fav','exh','big3','mpin'],xSnap=()=>JSON.stringify(XK.map(k=>S[k]??null)),xOut=()=>{const o={xU:S.xU||0};XK.forEach(k=>o[k]=S[k]);return o};let XS=xSnap();
+S.xU??=XK.some(k=>S[k]&&Object.keys(S[k]).length)?1:0;
+const mrgX=r=>{S.acc=[...new Set([...(S.acc||[]),...(r.acc||[])])];if(r.dos&&(r.dosU||0)>(S.dosU||0)){S.dos=r.dos;S.dosU=r.dosU}if((r.xU||0)>(S.xU||0)){XK.forEach(k=>{if(r[k]!==undefined)S[k]=r[k];else delete S[k]});S.xU=r.xU;XS=xSnap()}};
 let MO=(()=>{const n=new Date();return{y:n.getFullYear(),m:n.getMonth()}})(),SD=null;
 let RN=null,RV='',RF=false,RK='',RNEW=false;/* duplication : id de la bulle en cours de nommage */
 let LASTK=null,FF=null,XO=new Set(),V={p:'home'},msg='',T=null,AC=null,SEL=null,OPEN=null,TAB='seances',FORM=null,TOP=0,DR=null;
-let SVT=0;const save=()=>{clearTimeout(SVT);SVT=0;localStorage.setItem(K,JSON.stringify(S))},saveSoon=()=>{clearTimeout(SVT);SVT=setTimeout(save,500)};['pagehide','visibilitychange','beforeunload'].forEach(n=>addEventListener(n,()=>{if(SVT)save()}));
+let SVT=0;const save=()=>{clearTimeout(SVT);SVT=0;const x=xSnap();if(x!==XS){XS=x;S.xU=Date.now()}localStorage.setItem(K,JSON.stringify(S))},saveSoon=()=>{clearTimeout(SVT);SVT=setTimeout(save,500)};['pagehide','visibilitychange','beforeunload'].forEach(n=>addEventListener(n,()=>{if(SVT)save()}));
 const live=()=>S.seances.filter(x=>!x.del&&!x.tpl);
 const cur=()=>S.seances.find(x=>x.id===V.id);
 const touch=s=>{s.u=Date.now();save()};
@@ -1609,14 +1613,13 @@ const done=s=>!((s.from||s.free)&&!s.end);
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const hm=ts=>new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?h+'h'+pad2(m%60):m+' min'};
-const nser=s=>s.ex.reduce((n,e)=>n+e.s.filter(x=>x.t!=='E'&&x.r>0&&(x.ok||!(s.from||s.free))).length,0);
 const colOf=s=>subCol(S.seances.find(x=>x.id===s.from)?.cy);
 const monthKey=()=>MO.y+'-'+pad2(MO.m+1);
 const actList=()=>live().filter(x=>x.d.startsWith(monthKey()));
 function actCard(s){const fin=done(s),parts=[];let tm='';
  if(!fin)tm='<span class=en>● EN COURS</span>';
  else if(s.t0&&s.end){tm=`<span class=tm>${hm(s.t0)} → ${hm(s.end)}</span>`;parts.push(dur(s.end-s.t0-(s.pz||0)))}
- parts.push(pl(nser(s),'série'),fmt(stats(s).t)+' kg');
+ parts.push(pl(lvTot(s).d,'série'),fmt(stats(s).t)+' kg');
  return`<div class="ac${SEL&&SEL.has(s.id)?' sel':''}" style="--c:${colOf(s)}" data-a=${SEL?'tgs':'open'} data-id=${s.id}>${SEL?`<span class=bx style="margin:0">${SEL.has(s.id)?'☑':'☐'}</span>`:''}<i></i><div class=grow><div class=nm2><b>${esc(s.free?'Entraînement libre'+(s.nom?' · '+s.nom:''):(s.nom||'Séance'))}</b>${PRSX[s.id]?`<span class=prb>+${PRSX[s.id]} PR</span>`:''}</div><div class=me>${tm} <span class=mut>${tm?'· ':''}${parts.join(' · ')}</span></div></div></div>`}
 let PRSX={};
 function actView(){PRSX={};Object.values(exHist()).forEach(m=>m.prs.forEach(p=>{if(p.id)PRSX[p.id]=(PRSX[p.id]||0)+1}));
@@ -1649,7 +1652,7 @@ function dvBody(side,cnt){const mx=Math.max(1,...Object.values(cnt)),D=BD2[side]
  return`<svg viewBox="${side==='F'?45:334} 175 262 500" class=bd><polygon class=bo points="${D.o}"/><polygon class=bi points="${D.i}"/>${D.p.map(([k,p])=>{const n=cnt[k]||0;return n?`<polygon class="mz on" style="fill-opacity:${(.55+.45*n/mx).toFixed(2)}" points="${p}"/>`:`<polygon class=${k==='x'?'mx':'mz'} points="${p}"/>`}).join('')}</svg>`}
 function saveTpl(o,cy){if(!o)return;const src=S.seances.find(x=>x.id===o.from);const n=JSON.parse(JSON.stringify(o));['t0','end','pz','from','free','cg','d','del'].forEach(k=>delete n[k]);n.id=uid();n.tpl=true;n.cy=cy;n.d=today();n.com=n.com||'';n.nom=o.nom||(src&&src.nom)||'Nouvelle séance';n.u=Date.now();n.ex.forEach(x=>{x.id=uid();x.prev=[];x.s.forEach(y=>{y.ok=false;delete y.at;delete y.rpe})});S.seances.push(n);const p=S.dos.find(x=>x.id===cy)||S.dos.find(x=>x.subs.some(y=>y.id===cy));if(p){p.o=true;const c=p.subs.find(y=>y.id===cy);if(c)c.o=true}touch(n);td();V={p:'home'};TAB='seances';RN=n.id;RK='tpl';RNEW=false;RV=n.nom;RF=true}
 function detView(s){
- const st=stats(s),col=colOf(s),t0=s.t0||s.u,tot=s.ex.reduce((n,e)=>n+e.s.filter(x=>x.t!=='E').length,0);
+ const st=stats(s),col=colOf(s),t0=s.t0||s.u,lt=lvTot(s);
  const ms=s.t0&&s.end?s.end-s.t0-(s.pz||0):0,mmss=ms=>{const m=Math.round(ms/1000),h=Math.floor(m/3600);return h?h+':'+pad2(Math.floor(m%3600/60))+':'+pad2(m%60):Math.floor(m/60)+':'+pad2(m%60)};
  const oks=[];s.ex.forEach(e=>e.s.forEach(x=>{if(x.ok&&x.at&&x.t!=='E')oks.push(x.at)}));oks.sort((a,b)=>a-b);const gp=[];for(let i=1;i<oks.length;i++){const g=(oks[i]-oks[i-1])/1000;if(g<1800)gp.push(g)}
  const rp=gp.length?mmss(gp.reduce((a,b)=>a+b,0)/gp.length*1000):'–';
@@ -1679,7 +1682,7 @@ function detView(s){
  <div class=dd>${esc(jour(s.d).replace(/\.$/,'')).toUpperCase()} · ${hm(t0)}</div>
  <div class=dnm><i></i><div class=grow><b>${esc(nm)}</b><span>${pl(s.ex.length,'exercice')}</span></div></div>
  ${tpl?`<button class=dlk data-a=dtpl data-id=${tpl.id}><u></u>Voir la séance ${esc(tpl.nom||'')}<span>›</span></button>`:''}
- <div class=dst><div class=r1><div><b>${ms>0?mmss(ms):'–'}</b><span>DURÉE</span></div><div><b>${fmt(st.t)}<small> kg</small></b><span>VOLUME</span></div><div><b>${nser(s)}<small> / ${tot}</small></b><span>SÉRIES</span></div></div>
+ <div class=dst><div class=r1><div><b>${ms>0?mmss(ms):'–'}</b><span>DURÉE</span></div><div><b>${fmt(st.t)}<small> kg</small></b><span>VOLUME</span></div><div><b>${lt.d}<small> / ${lt.n}</small></b><span>SÉRIES</span></div></div>
  <div class=r2><div><b>${ms>0&&st.t?fmt(st.t/(ms/60000))+'<small> kg/min</small>':'–'}</b><span>DENSITÉ</span></div><div><b>${rp}</b><span>REPOS MOYEN</span></div></div></div>
  ${mk.length?`<div class=dmc><div class=dmh><h2>Muscles travaillés</h2><span>CETTE SÉANCE</span></div><div class=dbs><div>${dvBody('F',cnt)}<span>FACE</span></div><div>${dvBody('B',cnt)}<span>DOS</span></div></div><div class=dlg2><span>Moins de séries</span><i></i><span>Plus de séries</span></div><div class=dml>${mk.map(([k,n])=>`<div><span>${MUS[k]}</span><b>${n} ${n>1?'séries effectives':'série effective'}</b></div>`).join('')}</div></div>`:''}
   <div class=dsec>EXERCICES (${s.ex.length})</div>${exs?`<div class=dxg>${exs}</div>`:'<p class=mut>Aucun exercice.</p>'}
@@ -2419,11 +2422,11 @@ const H=()=>({Authorization:'Bearer '+S.cfg.token,Accept:'application/vnd.github
 async function pull(){const r=await fetch(api(),{headers:H(),cache:'no-store'});if(r.status===404){S.sha='';return null}
  if(!r.ok)throw new Error('GitHub '+r.status);const j=await r.json();S.sha=j.sha;
  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0))))}
-async function push(){let b='';new TextEncoder().encode(JSON.stringify({seances:S.seances.filter(x=>!x.draft),acc:S.acc,dos:S.dos,dosU:S.dosU||0},null,1)).forEach(c=>b+=String.fromCharCode(c));
+async function push(){let b='';new TextEncoder().encode(JSON.stringify({seances:S.seances.filter(x=>!x.draft),acc:S.acc,dos:S.dos,dosU:S.dosU||0,...xOut()},null,1)).forEach(c=>b+=String.fromCharCode(c));
  const r=await fetch(api(),{method:'PUT',headers:H(),body:JSON.stringify({message:'Sync '+new Date().toISOString(),content:btoa(b),sha:S.sha||undefined})});
  if(!r.ok)throw new Error('GitHub '+r.status);S.sha=(await r.json()).content.sha}
 async function sync(){if(!S.cfg.repo||!S.cfg.token)return;msg='Synchronisation…';
- try{const rm=await pull();if(rm){const m=new Map(S.seances.map(x=>[x.id,x]));rm.seances.forEach(x=>{const l=m.get(x.id);if(!l||(x.u||0)>(l.u||0))m.set(x.id,x)});S.seances=[...m.values()];S.acc=[...new Set([...S.acc,...(rm.acc||[])])];if(rm.dos&&(rm.dosU||0)>(S.dosU||0)){S.dos=rm.dos;S.dosU=rm.dosU}}
+ try{const rm=await pull();if(rm){const m=new Map(S.seances.map(x=>[x.id,x]));rm.seances.forEach(x=>{const l=m.get(x.id);if(!l||(x.u||0)>(l.u||0))m.set(x.id,x)});S.seances=[...m.values()];mrgX(rm)}
  try{await push()}catch{await pull();await push()}msg='Synchronisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
  catch(e){msg='Échec de la synchronisation : '+e.message+' (vérifie dépôt, jeton, réseau)'}save()}
  
@@ -2477,7 +2480,7 @@ A('input',ev=>{const t=ev.target,d=t.dataset;
  if(d.f==='acc'&&v==='__new')return;
  o[d.f]=v;s.u=Date.now();saveSoon();upStats()});
 A('change',ev=>{const t=ev.target,d=t.dataset;
- if(t.id==='imp'){t.files[0]?.text().then(x=>{const r=JSON.parse(x);const m=new Map(S.seances.map(y=>[y.id,y]));r.seances.forEach(y=>{const l=m.get(y.id);if(!l||(y.u||0)>(l.u||0))m.set(y.id,y)});S.seances=[...m.values()];save();msg='Import terminé';render()});return}
+ if(t.id==='imp'){t.files[0]?.text().then(x=>{const r=JSON.parse(x);const m=new Map(S.seances.map(y=>[y.id,y]));r.seances.forEach(y=>{const l=m.get(y.id);if(!l||(y.u||0)>(l.u||0))m.set(y.id,y)});S.seances=[...m.values()];mrgX(r);save();msg='Import terminé';render()});return}
  if(!d.f||(V.p!=='edit'&&!(V.p==='live'&&fv(cur()))))return;const s=cur();
  if(d.f==='d'){render();return}
  if(d.f==='acc'&&t.value==='__new'){const n=(prompt('Nom de l’accessoire')||'').trim(),e=s.ex[+d.e];if(n){e.acc=n;if(!ACC.includes(n)&&!S.acc.includes(n))S.acc.push(n)}touch(s);render();return}
@@ -2814,7 +2817,7 @@ A('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||(b.classList.contain
  case'st':clearInterval(T);$('#timer').hidden=true;return;
  case'impb':document.getElementById('imp').click();return;
  case'sync':sync().then(soft);msg='Synchronisation…';break;
- case'exp':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({seances:S.seances,acc:S.acc,dos:S.dos,dosU:S.dosU||0},null,1)],{type:'application/json'}));a.download='muscu-sauvegarde.json';a.click();render();return}}
+ case'exp':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({seances:S.seances,acc:S.acc,dos:S.dos,dosU:S.dosU||0,...xOut()},null,1)],{type:'application/json'}));a.download='muscu-sauvegarde.json';a.click();render();return}}
  render();upStats();if(TOP||['open','new','home','mini','cfg','dup','tab'].includes(d.a)){TOP=0;window.scrollTo(0,0)}});
 A('toggle',ev=>{const d=ev.target;if(d.tagName==='DETAILS'&&d.dataset.m){d.open?OPEN.add(d.dataset.m):OPEN.delete(d.dataset.m)}},true);
 let Y0=0;try{const v=JSON.parse(localStorage.getItem(VK));if(v){if((v.p==='edit'||v.p==='live')&&S.seances.some(x=>x.id===v.id&&!x.del)){V={p:v.p,id:v.id};Y0=v.y||0}else if(v.p==='cfg')V={p:'cfg'};else if(v.p==='home')Y0=v.y||0}}catch{}
