@@ -68,8 +68,9 @@ Le code est **très compact** : noms courts (`S`, `V`, `$`, `esc`, `uid`), une f
 
 - Elle passe par l'API Contents (`api()`, `pull()`, `push()`, `sync()`), avec un token personnel saisi dans Réglages.
 - La fusion se fait **par séance et par horodatage `u`** (le plus récent gagne). Pour les dossiers, c'est `dosU` qui décide.
-- Le fichier poussé contient `seances` (sans les brouillons), `acc`, `dos` et `dosU`.
-- ⚠️ **`meas` et `goals` ne sont pas synchronisés** aujourd'hui : ils restent sur l'appareil.
+- Le fichier poussé contient `seances` (sans les brouillons), `acc`, `dos`, `dosU`, plus les données hors séances listées dans `XK` (`meas`, `goals`, `cust`, `fav`, `exh`, `big3`, `mpin`) et leur horodatage `xU`.
+- Ces données hors séances se synchronisent **en bloc** : `save()` met `xU` à jour dès que l'une d'elles change, et `mrgX()` garde le bloc le plus récent (même logique pour la synchro et l'import JSON). Une nouvelle donnée globale à synchroniser s'ajoute simplement dans `XK`.
+- `S.cfg` (token, thème) reste volontairement propre à chaque appareil.
 - Il faut appeler `touch(obj)` (qui met à jour `u`) après chaque modification d'une séance, sinon la synchro risque d'écraser le changement.
 - Le service worker **n'intercepte jamais** `api.github.com`.
 
