@@ -10,7 +10,7 @@ Ce qu'elle permet :
 - **Créer des modèles de séance** (Push, Pull, Legs…), rangés dans des **dossiers et sous-dossiers** colorés avec une icône.
 - **Lancer une séance en direct** : séries à cocher, charge × reps, chrono de repos automatique, préremplissage depuis la dernière fois, mini-lecteur flottant quand on quitte l'écran de séance.
 - **Faire un entraînement libre**, sans modèle.
-- **Gérer des formats avancés** : supersets, circuits, **EMOM, AMRAP, HIIT, tours (rounds)**, pyramides, et des types de séries (Normale, Échauffement, Drop set, Cluster, AMRAP, Échec).
+- **Gérer des formats avancés** : supersets, circuits, **EMOM, AMRAP, HIIT, tours (rounds)**, pyramides, dégressifs (paliers de charge décroissants, `ct:'deg'` en modèle ; en séance, c'est une pyramide `gt:'py'` avec `pyr.dg=1`), et des types de séries (Normale, Échauffement, Drop set, Cluster, AMRAP, Échec).
 - **Suivre ses progrès** : historique, records (PR, 1RM estimé), statistiques (volume, reps, durée), calendrier, carte des muscles travaillés, mesures corporelles (poids, masse grasse), objectifs et succès (badges Bronze → Diamant).
 - **Synchroniser** ses données dans un fichier JSON d'un dépôt GitHub privé.
 
