@@ -2872,7 +2872,8 @@ let DRL=0;function drLoop(){if(!DR){DRL=0;return}const h=innerHeight,m=90,y=DR.y
 document.addEventListener('pointermove',ev=>{if(!DR)return;DR.x=ev.clientX;DR.y=ev.clientY;drHit();if(!DRL){DRL=1;requestAnimationFrame(drLoop)}});
 document.addEventListener('pointerup',()=>{if(!DR)return;const d=DR;DR=null;if(d.t)reorder(d);render()});
 let SG=null,SWK=0;const SWM=64;document.addEventListener('click',ev=>{if(SWK&&ev.target.closest('.lck,.lrw')){ev.stopPropagation();ev.preventDefault()}},true);
-document.addEventListener('pointerdown',ev=>{if(ev.target.closest('.swd'))return;const h=ev.target.closest('.sg,.lck')||ev.target.closest('.lrw[data-s]');if(!h)return;const r=h.closest('.sr2,.lrw,.cit');if(!r)return;SG={l:h.classList.contains('lck')||h.classList.contains('lrw'),e:+r.dataset.e,s:+r.dataset.s,t:null,r,x0:ev.clientX,y0:ev.clientY,mode:null,base:r.classList.contains('swo')?-SWM:0,cur:null};if(!h.classList.contains('lrw'))try{h.setPointerCapture(ev.pointerId)}catch{}});
+/* SWK remis à 0 à chaque nouveau toucher : iOS peut couper un geste (changement d’app) sans envoyer pointerup */
+document.addEventListener('pointerdown',ev=>{SWK=0;if(ev.target.closest('.swd'))return;const h=ev.target.closest('.sg,.lck')||ev.target.closest('.lrw[data-s]');if(!h)return;const r=h.closest('.sr2,.lrw,.cit');if(!r)return;SG={l:h.classList.contains('lck')||h.classList.contains('lrw'),e:+r.dataset.e,s:+r.dataset.s,t:null,r,x0:ev.clientX,y0:ev.clientY,mode:null,base:r.classList.contains('swo')?-SWM:0,cur:null};if(!h.classList.contains('lrw'))try{h.setPointerCapture(ev.pointerId)}catch{}});
 document.addEventListener('pointermove',ev=>{if(!SG)return;const g=SG,dx=ev.clientX-g.x0,dy=ev.clientY-g.y0;
  if(!g.mode){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;if(g.l){if(Math.abs(dx)<=Math.abs(dy)){SG=null;return}SWK=1}g.mode=Math.abs(dx)>Math.abs(dy)?'swipe':'reorder';if(g.mode==='swipe'){g.r.classList.add('sw1')}else g.r.classList.add('drag')}
  if(g.mode==='swipe'){const x=Math.max(-SWM,Math.min(0,g.base+dx));g.cur=x;g.r.style.transform=`translateX(${x}px)`;return}
@@ -2881,7 +2882,7 @@ document.addEventListener('pointerup',()=>{if(!SG)return;const g=SG;SG=null;
  if(g.mode==='swipe'){if(g.l)setTimeout(()=>SWK=0,80);const open=(g.cur??g.base)<-SWM/2;g.r.classList.remove('sw1');g.r.style.transform='';g.r.classList.toggle('swo',open);return}
  if(!g.mode){g.r.classList.remove('drag');return}
  const s=cur();if(g.t!==null&&s&&s.ex[g.e]){const a=g.r.classList.contains('cit')?s.ex[g.e].items:s.ex[g.e].s,[x]=a.splice(g.s,1);a.splice(g.t,0,x);touch(s)}render()});
-document.addEventListener('pointercancel',()=>{if(!SG)return;const g=SG;SG=null;g.r.classList.remove('sw1','drag');g.r.style.transform=''});
+document.addEventListener('pointercancel',()=>{SWK=0;if(!SG)return;const g=SG;SG=null;g.r.classList.remove('sw1','drag');g.r.style.transform=''});
 if(window.visualViewport){const f=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f)}
 let tm;addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(saveView,150)},{passive:true});
 /* Menus : glisser vers le bas pour fermer (n'importe où dans le menu, sauf sur un bouton) */
