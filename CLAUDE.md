@@ -70,7 +70,7 @@ Le code est **très compact** : noms courts (`S`, `V`, `$`, `esc`, `uid`), une f
 - La fusion se fait **par séance et par horodatage `u`** (le plus récent gagne). Pour les dossiers, c'est `dosU` qui décide.
 - Le fichier poussé contient `seances` (sans les brouillons), `acc`, `dos`, `dosU`, plus les données hors séances listées dans `XK` (`meas`, `goals`, `cust`, `fav`, `exh`, `big3`, `mpin`) et leur horodatage `xU`.
 - Ces données hors séances se synchronisent **en bloc** : `save()` met `xU` à jour dès que l'une d'elles change, et `mrgX()` garde le bloc le plus récent (même logique pour la synchro et l'import JSON). Une nouvelle donnée globale à synchroniser s'ajoute simplement dans `XK`.
-- L’export JSON propose une sauvegarde complète, ou seulement les séances terminées des 7, 14 ou 28 derniers jours (`EXP`, `expS`). Un export partiel ne contient que `seances` : à l’import, il ajoute ou met à jour ces séances sans toucher au reste.
+- L’export JSON se fait par type (`expSheet`) : complet, séances d’une période, mesures et objectifs, ou mesures seules. Un export de séances ne contient que `seances`. Un export de mesures porte `part:1` : à l’import, `mrgP()` ajoute ce qui manque sans rien remplacer (`mrgX()` remplacerait tout le bloc `XK`).
 - `S.cfg` (token, thème) reste volontairement propre à chaque appareil.
 - Il faut appeler `touch(obj)` (qui met à jour `u`) après chaque modification d'une séance, sinon la synchro risque d'écraser le changement.
 - Le service worker **n'intercepte jamais** `api.github.com`.
