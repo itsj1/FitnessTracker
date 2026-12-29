@@ -1540,10 +1540,10 @@ const SIT=(a,i,t,cls,at)=>MI(a,i,t,'',at||'',((cls==='go'?'gr ':'')+(cls==='red'
 const expD=n=>{const t=new Date();t.setDate(t.getDate()-n+1);return dstr(t)},expAll=()=>live().filter(x=>done(x)&&!x.draft),expS=f=>expAll().filter(x=>x.d>=f.from&&x.d<=f.to);
 const expQ=()=>[['1 sem.',expD(7)],['2 sem.',expD(14)],['4 sem.',expD(28)],['Tout',expAll().reduce((a,x)=>x.d<a?x.d:a,today())]];
 function expSheet(f){const v=f.v,nm=(S.meas||[]).length,ng=(S.goals||[]).length,ns=expAll().length,k=expS(f).length,tm=nm?pl(nm,'relevé'):'Aucun relevé',
- O=[['all','Export complet','Toutes tes données','Séances, modèles, mesures, objectifs et exercices perso. Idéal comme copie de sécurité ou pour changer de téléphone.',1],
-  ['sea','Mes séances',ns?pl(ns,'séance'):'Aucune séance','Tes séances terminées, avec exercices, charges et reps. Tu choisis les dates juste après.',ns],
-  ['mo','Mesures et objectifs',tm+' · '+(ng?pl(ng,'objectif'):'aucun objectif'),'Tous tes relevés (poids, masse grasse, tours…) et tes objectifs, sans tes séances.',nm+ng],
-  ['mes','Mesures seulement',tm,'Tous tes relevés, sans tes objectifs ni tes séances.',nm]],
+ O=[['all','Export complet','Toutes tes données','Séances, modèles, mesures et objectifs.',1],
+  ['sea','Mes séances',ns?pl(ns,'séance'):'Aucune séance','Tes séances terminées.',ns],
+  ['mo','Mesures et objectifs',tm+' · '+(ng?pl(ng,'objectif'):'aucun objectif'),'Tes relevés et tes objectifs.',nm+ng],
+  ['mes','Mesures seulement',tm,'Tes relevés uniquement.',nm]],
  db=(c,l)=>`<button class=gdb data-a=gdt data-f=${c}><small>${l}</small><b>${mzFd(f[c])} ${f[c].slice(0,4)}</b></button>`,
  per=()=>`<div class=cl2>PÉRIODE</div><div class=exd><div class=cchips>${expQ().map(([l,d])=>`<button class="${f.from===d&&f.to===today()?'on':''}" data-a=exper data-v=${d}>${l}</button>`).join('')}</div><div class=gdr>${db('from','DU')}${db('to','AU')}</div><p class="exn${k?'':' no'}">${k?pl(k,'séance')+' sur cette période':f.from===f.to?`Il n’y a pas de séance le ${mzDfull(f.from)}.`:'Il n’y a pas de séance sur cette période.'}</p></div>`;
  if(f.st)return`<div class=sov data-a=fno><div class="sheet sh2 xnw cflex hcf"><div class=grab></div><h2 class=ch2>Quelles séances veux-tu exporter ?</h2>${per()}<div class=cbar><button class=obtn data-a=exbk>Retour</button>${k?'<button class=gbtn data-a=expd>Exporter</button>':'<button class="gbtn off" disabled>Rien à exporter</button>'}</div></div></div>`;
